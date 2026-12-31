@@ -79,10 +79,17 @@ function MyMedicines() {
                     <p>
                         <strong>Expiry Date:</strong>{" "}
                         {item.expiryDate
-                            ? new Date(
-                                  item.expiryDate
-                              ).toLocaleDateString()
+                            ? new Date(item.expiryDate).toLocaleDateString()
                             : "Not provided"}
+                    </p>
+
+                    <p>
+                        <strong>Expiry Status:</strong>{" "}
+                        {item.expiryStatus === "expired"
+                            ? "🔴 Expired"
+                            : item.expiryStatus === "expiring-soon"
+                            ? "🟠 Expiring Soon"
+                            : "🟢 Normal"}
                     </p>
 
                     <p>
@@ -104,4 +111,4 @@ function MyMedicines() {
     );
 }
 
-export default MyMedicines;
+export default MyMedicines; 

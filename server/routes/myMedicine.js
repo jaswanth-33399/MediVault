@@ -88,13 +88,40 @@ router.get("/", authMiddleware, async (req, res) => {
             .populate("medicineId")
             .sort({ createdAt: -1 });
 
-        const medicinesWithStatus = medicines.map((medicine) => ({
-            ...medicine.toObject(),
-            stockStatus:
-                medicine.quantity <= medicine.lowStockThreshold
-                    ? "low"
-                    : "normal"
-        }));
+        const today = new Date();
+
+        const medicinesWithStatus = medicines.map((medicine) => {
+            let expiryStatus = "normal";
+
+            if (medicine.expiryDate) {
+                const expiryDate = new Date(medicine.expiryDate);
+
+                if (expiryDate < today) {
+                    expiryStatus = "expired";
+                } else {
+                    const differenceInTime =
+                        expiryDate.getTime() - today.getTime();
+
+                    const differenceInDays =
+                        differenceInTime / (1000 * 60 * 60 * 24);
+
+                    if (differenceInDays <= 30) {
+                        expiryStatus = "expiring-soon";
+                    }
+                }
+            }
+
+            return {
+                ...medicine.toObject(),
+
+                stockStatus:
+                    medicine.quantity <= medicine.lowStockThreshold
+                        ? "low"
+                        : "normal",
+
+                expiryStatus
+            };
+        });
 
         res.status(200).json({
             medicines: medicinesWithStatus
