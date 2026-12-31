@@ -10,6 +10,11 @@ function MyMedicines() {
     const fetchMyMedicines = async () => {
         const token = localStorage.getItem("token");
 
+        if (!token) {
+            setError("Please login first.");
+            return;
+        }
+
         try {
             const response = await fetch(
                 "http://localhost:5000/api/my-medicines",
@@ -50,6 +55,7 @@ function MyMedicines() {
         });
 
         setMessage("");
+        setError("");
     };
 
     const handleChange = (event) => {
@@ -103,6 +109,44 @@ function MyMedicines() {
         }
     };
 
+    const toggleMedicineStatus = async (item) => {
+        const token = localStorage.getItem("token");
+
+        try {
+            const response = await fetch(
+                `http://localhost:5000/api/my-medicines/${item._id}`,
+                {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        isActive: !item.isActive
+                    })
+                }
+            );
+
+            const data = await response.json();
+
+            if (response.ok) {
+                setMessage(
+                    item.isActive
+                        ? "Medicine deactivated successfully!"
+                        : "Medicine reactivated successfully!"
+                );
+
+                setError("");
+                await fetchMyMedicines();
+            } else {
+                setError(data.message);
+            }
+        } catch (error) {
+            console.error(error);
+            setError("Unable to update medicine status.");
+        }
+    };
+
     return (
         <div>
             <h2>My Medicines</h2>
@@ -124,7 +168,8 @@ function MyMedicines() {
                     </p>
 
                     <p>
-                        <strong>Quantity:</strong> {item.quantity}
+                        <strong>Quantity:</strong>{" "}
+                        {item.quantity}
                     </p>
 
                     <p>
@@ -133,7 +178,7 @@ function MyMedicines() {
                     </p>
 
                     <p>
-                        <strong>Status:</strong>{" "}
+                        <strong>Stock Status:</strong>{" "}
                         {item.stockStatus === "low"
                             ? "⚠️ Low Stock"
                             : "✅ Normal"}
@@ -142,7 +187,9 @@ function MyMedicines() {
                     <p>
                         <strong>Expiry Date:</strong>{" "}
                         {item.expiryDate
-                            ? new Date(item.expiryDate).toLocaleDateString()
+                            ? new Date(
+                                  item.expiryDate
+                              ).toLocaleDateString()
                             : "Not provided"}
                     </p>
 
@@ -156,17 +203,38 @@ function MyMedicines() {
                     </p>
 
                     <p>
-                        <strong>Source:</strong> {item.source}
+                        <strong>Source:</strong>{" "}
+                        {item.source}
+                    </p>
+
+                    <p>
+                        <strong>Medicine Status:</strong>{" "}
+                        {item.isActive
+                            ? "🟢 Active"
+                            : "⚪ Inactive"}
                     </p>
 
                     {item.notes && (
                         <p>
-                            <strong>Notes:</strong> {item.notes}
+                            <strong>Notes:</strong>{" "}
+                            {item.notes}
                         </p>
                     )}
 
-                    <button onClick={() => startEditing(item)}>
+                    <button
+                        onClick={() => startEditing(item)}
+                    >
                         Edit Medicine
+                    </button>
+
+                    {" "}
+
+                    <button
+                        onClick={() => toggleMedicineStatus(item)}
+                    >
+                        {item.isActive
+                            ? "Deactivate"
+                            : "Reactivate"}
                     </button>
 
                     <hr />
@@ -179,6 +247,7 @@ function MyMedicines() {
 
                     <form onSubmit={saveChanges}>
                         <label>Quantity:</label>
+
                         <input
                             type="number"
                             name="quantity"
@@ -191,6 +260,7 @@ function MyMedicines() {
                         <br /><br />
 
                         <label>Low-stock Threshold:</label>
+
                         <input
                             type="number"
                             name="lowStockThreshold"
@@ -203,6 +273,7 @@ function MyMedicines() {
                         <br /><br />
 
                         <label>Expiry Date:</label>
+
                         <input
                             type="date"
                             name="expiryDate"
@@ -213,6 +284,7 @@ function MyMedicines() {
                         <br /><br />
 
                         <label>Notes:</label>
+
                         <textarea
                             name="notes"
                             value={editingMedicine.notes}
@@ -225,9 +297,13 @@ function MyMedicines() {
                             Save Changes
                         </button>
 
+                        {" "}
+
                         <button
                             type="button"
-                            onClick={() => setEditingMedicine(null)}
+                            onClick={() =>
+                                setEditingMedicine(null)
+                            }
                         >
                             Cancel
                         </button>
