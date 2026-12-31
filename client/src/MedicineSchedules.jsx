@@ -26,6 +26,7 @@ function MedicineSchedules() {
         fetchSchedules();
     }, []);
 
+    // Fetch user's medicines
     const fetchMedicines = async () => {
         try {
             const response = await fetch(
@@ -44,11 +45,13 @@ function MedicineSchedules() {
             }
 
             setMedicines(data.myMedicines || data.medicines || []);
+
         } catch (err) {
             setError(err.message);
         }
     };
 
+    // Fetch medicine schedules
     const fetchSchedules = async () => {
         try {
             const response = await fetch(
@@ -67,11 +70,13 @@ function MedicineSchedules() {
             }
 
             setSchedules(data.schedules || []);
+
         } catch (err) {
             setError(err.message);
         }
     };
 
+    // Reset form
     const resetForm = () => {
         setEditingId(null);
         setMyMedicineId("");
@@ -82,16 +87,19 @@ function MedicineSchedules() {
         setInstructions("");
     };
 
+    // Add reminder time
     const addReminderTime = () => {
         setReminderTimes([...reminderTimes, ""]);
     };
 
+    // Update reminder time
     const updateReminderTime = (index, value) => {
         const updatedTimes = [...reminderTimes];
         updatedTimes[index] = value;
         setReminderTimes(updatedTimes);
     };
 
+    // Remove reminder time
     const removeReminderTime = (index) => {
         if (reminderTimes.length === 1) return;
 
@@ -100,6 +108,7 @@ function MedicineSchedules() {
         );
     };
 
+    // Create or update schedule
     const handleSubmit = async (e) => {
         e.preventDefault();
 
@@ -116,8 +125,10 @@ function MedicineSchedules() {
             return;
         }
 
-        if (reminderTimes.length === 0 ||
-            reminderTimes.some(time => !time)) {
+        if (
+            reminderTimes.length === 0 ||
+            reminderTimes.some(time => !time)
+        ) {
             setError("Please enter valid reminder times.");
             return;
         }
@@ -173,11 +184,13 @@ function MedicineSchedules() {
 
         } catch (err) {
             setError(err.message);
+
         } finally {
             setLoading(false);
         }
     };
 
+    // Edit schedule
     const handleEdit = (schedule) => {
         setEditingId(schedule._id);
         setMyMedicineId(schedule.myMedicineId?._id || "");
@@ -207,6 +220,7 @@ function MedicineSchedules() {
         });
     };
 
+    // Activate or deactivate schedule
     const toggleScheduleStatus = async (schedule) => {
         setMessage("");
         setError("");
@@ -245,6 +259,48 @@ function MedicineSchedules() {
         }
     };
 
+    // Delete schedule
+    const handleDelete = async (schedule) => {
+        const confirmDelete = window.confirm(
+            `Are you sure you want to delete the schedule for ${getMedicineName(schedule)}?`
+        );
+
+        if (!confirmDelete) return;
+
+        setMessage("");
+        setError("");
+
+        try {
+            const response = await fetch(
+                `http://localhost:5000/api/medicine-schedules/${schedule._id}`,
+                {
+                    method: "DELETE",
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || "Failed to delete schedule");
+            }
+
+            if (editingId === schedule._id) {
+                resetForm();
+            }
+
+            setMessage("Schedule deleted successfully!");
+
+            await fetchSchedules();
+
+        } catch (err) {
+            setError(err.message);
+        }
+    };
+
+    // Get medicine name
     const getMedicineName = (schedule) => {
         return (
             schedule.myMedicineId?.medicineId?.name ||
@@ -253,6 +309,7 @@ function MedicineSchedules() {
         );
     };
 
+    // Filter schedules
     const filteredSchedules = schedules.filter(schedule => {
         if (filter === "active") return schedule.isActive;
         if (filter === "inactive") return !schedule.isActive;
@@ -263,11 +320,18 @@ function MedicineSchedules() {
         <div className="schedule-page">
 
             <h1>Medicine Schedules</h1>
+
             <p>Manage your medicine timings and reminders.</p>
 
-            {message && <p style={{ color: "green" }}>{message}</p>}
-            {error && <p style={{ color: "red" }}>{error}</p>}
+            {message && (
+                <p style={{ color: "green" }}>{message}</p>
+            )}
 
+            {error && (
+                <p style={{ color: "red" }}>{error}</p>
+            )}
+
+            {/* Schedule Form */}
             <div className="schedule-form">
 
                 <h2>
@@ -337,7 +401,10 @@ function MedicineSchedules() {
                         </div>
                     ))}
 
-                    <button type="button" onClick={addReminderTime}>
+                    <button
+                        type="button"
+                        onClick={addReminderTime}
+                    >
                         + Add Reminder Time
                     </button>
 
@@ -387,32 +454,47 @@ function MedicineSchedules() {
                 </form>
             </div>
 
+            {/* Saved Schedules */}
             <div className="saved-schedules">
 
                 <h2>Saved Schedules</h2>
 
+                {/* Filters */}
                 <div className="schedule-filters">
 
-                    <button onClick={() => setFilter("all")}>
+                    <button
+                        type="button"
+                        onClick={() => setFilter("all")}
+                    >
                         All ({schedules.length})
                     </button>
 
-                    <button onClick={() => setFilter("active")}>
+                    <button
+                        type="button"
+                        onClick={() => setFilter("active")}
+                    >
                         Active ({schedules.filter(s => s.isActive).length})
                     </button>
 
-                    <button onClick={() => setFilter("inactive")}>
+                    <button
+                        type="button"
+                        onClick={() => setFilter("inactive")}
+                    >
                         Inactive ({schedules.filter(s => !s.isActive).length})
                     </button>
 
                 </div>
 
+                {/* Schedule Cards */}
                 {filteredSchedules.length === 0 ? (
                     <p>No schedules found.</p>
                 ) : (
                     filteredSchedules.map(schedule => (
 
-                        <div className="schedule-card" key={schedule._id}>
+                        <div
+                            className="schedule-card"
+                            key={schedule._id}
+                        >
 
                             <h3>{getMedicineName(schedule)}</h3>
 
@@ -449,6 +531,7 @@ function MedicineSchedules() {
 
                             <div className="schedule-actions">
 
+                                {/* Edit */}
                                 <button
                                     type="button"
                                     onClick={() => handleEdit(schedule)}
@@ -457,6 +540,7 @@ function MedicineSchedules() {
                                     Edit
                                 </button>
 
+                                {/* Activate / Deactivate */}
                                 <button
                                     type="button"
                                     onClick={() => toggleScheduleStatus(schedule)}
@@ -464,6 +548,14 @@ function MedicineSchedules() {
                                     {schedule.isActive
                                         ? "Deactivate"
                                         : "Reactivate"}
+                                </button>
+
+                                {/* Delete */}
+                                <button
+                                    type="button"
+                                    onClick={() => handleDelete(schedule)}
+                                >
+                                    Delete
                                 </button>
 
                             </div>

@@ -221,4 +221,30 @@ router.put("/:id", authMiddleware, async (req, res) => {
     }
 });
 
+// Delete a medicine schedule
+router.delete("/:id", authMiddleware, async (req, res) => {
+    try {
+        const schedule = await MedicineSchedule.findOneAndDelete({
+            _id: req.params.id,
+            userId: req.user.userId
+        });
+
+        if (!schedule) {
+            return res.status(404).json({
+                message: "Medicine schedule not found."
+            });
+        }
+
+        res.status(200).json({
+            message: "Medicine schedule deleted successfully."
+        });
+
+    } catch (error) {
+        console.error("Delete schedule error:", error.message);
+
+        res.status(500).json({
+            message: "Server error"
+        });
+    }
+});
 module.exports = router;
