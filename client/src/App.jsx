@@ -7,6 +7,7 @@ import ProtectedRoute from "./ProtectedRoute";
 import Medicines from "./Medicines";
 import Prescriptions from "./Prescriptions";
 import MyMedicines from "./MyMedicines";
+import MedicineSchedules from "./MedicineSchedules";
 
 function App() {
     return (
@@ -38,6 +39,14 @@ function App() {
                 element={
                     <ProtectedRoute>
                         <Prescriptions />
+                    </ProtectedRoute>
+                }
+            />
+            <Route
+                path="/medicine-schedules"
+                element={
+                    <ProtectedRoute>
+                        <MedicineSchedules />
                     </ProtectedRoute>
                 }
             />

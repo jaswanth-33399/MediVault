@@ -392,3 +392,306 @@ button {
     font-size: 28px;
   }
 }
+
+/* Medicine Schedules Page */
+
+.schedule-page {
+    max-width: 1100px;
+    margin: 40px auto;
+    padding: 30px;
+    color: #1e293b;
+}
+
+.schedule-page > h1 {
+    font-size: 32px;
+    margin-bottom: 8px;
+}
+
+.schedule-page > p {
+    color: #64748b;
+    margin-bottom: 25px;
+}
+
+.schedule-form,
+.schedule-card {
+    background: #ffffff;
+    padding: 25px;
+    border-radius: 14px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+}
+
+.schedule-form {
+    margin-bottom: 35px;
+}
+
+.schedule-form h2,
+.saved-schedules h2 {
+    margin-bottom: 22px;
+    font-size: 23px;
+}
+
+.schedule-form form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.schedule-form label {
+    font-weight: 600;
+    margin-top: 8px;
+}
+
+.schedule-form input,
+.schedule-form select,
+.schedule-form textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 15px;
+    box-sizing: border-box;
+    background: #fff;
+    color: #1e293b;
+}
+
+.schedule-form textarea {
+    min-height: 85px;
+    resize: vertical;
+}
+
+.reminder-time {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.reminder-time input {
+    flex: 1;
+}
+
+.schedule-form button {
+    padding: 11px 16px;
+    border: none;
+    border-radius: 8px;
+    background: #2563eb;
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    width: fit-content;
+}
+
+.reminder-time button {
+    background: #ef4444;
+}
+
+.schedule-form button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.schedule-form button:hover {
+    opacity: 0.85;
+}
+
+.schedule-card {
+    margin-bottom: 18px;
+}
+
+.schedule-card h3 {
+    font-size: 20px;
+    margin-bottom: 15px;
+    color: #2563eb;
+}
+
+.schedule-card p {
+    margin: 10px 0;
+    color: #475569;
+    line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+    .schedule-page {
+        padding: 15px;
+        margin: 15px auto;
+    }
+
+    .schedule-form,
+    .schedule-card {
+        padding: 18px;
+    }
+
+    .reminder-time {
+        flex-wrap: wrap;
+    }
+}
+
+/* MediVault Dashboard */
+
+.dashboard {
+    min-height: 100vh;
+    background: #f1f5f9;
+    color: #1e293b;
+}
+
+.dashboard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 22px 5%;
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.dashboard-header h1 {
+    color: #2563eb;
+    margin: 0;
+    font-size: 28px;
+}
+
+.dashboard-header p {
+    margin: 5px 0 0;
+    color: #64748b;
+}
+
+.logout-button {
+    background: #ef4444;
+    color: white;
+    border: none;
+    padding: 11px 22px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.dashboard-content {
+    max-width: 1150px;
+    margin: 35px auto;
+    padding: 0 25px;
+}
+
+.welcome-section {
+    margin-bottom: 30px;
+}
+
+.welcome-section h2 {
+    font-size: 28px;
+    margin-bottom: 8px;
+}
+
+.welcome-section p {
+    color: #64748b;
+}
+
+.profile-section,
+.navigation-card {
+    background: white;
+    padding: 24px;
+    border-radius: 14px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+}
+
+.profile-section {
+    margin-bottom: 35px;
+}
+
+.profile-details p {
+    margin: 12px 0;
+    color: #475569;
+}
+
+.dashboard-navigation h2 {
+    margin-bottom: 20px;
+}
+
+.navigation-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+}
+
+.navigation-card {
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.navigation-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 22px rgba(37, 99, 235, 0.12);
+}
+
+.navigation-icon {
+    font-size: 32px;
+}
+
+.navigation-card h3 {
+    margin: 15px 0 8px;
+    color: #2563eb;
+}
+
+.navigation-card p {
+    color: #64748b;
+    line-height: 1.6;
+}
+
+.navigation-link {
+    display: inline-block;
+    margin-top: 12px;
+    color: #2563eb;
+    font-weight: 600;
+}
+
+.dashboard-error,
+.dashboard-loading {
+    padding: 40px;
+    text-align: center;
+}
+
+@media (max-width: 650px) {
+    .navigation-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-header {
+        padding: 18px;
+    }
+
+    .dashboard-content {
+        padding: 0 15px;
+    }
+}
+
+.schedule-filters {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.schedule-filters button,
+.schedule-actions button {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 7px;
+    background: #2563eb;
+    color: white;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.schedule-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+}
+
+.schedule-actions button:last-child {
+    background: #64748b;
+}
+
+.schedule-actions button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -32,7 +33,7 @@ function Profile() {
                 if (response.ok) {
                     setUser(data.user);
                 } else {
-                    setError(data.message);
+                    setError(data.message || "Unable to load profile.");
                 }
             } catch (error) {
                 console.error("Profile error:", error);
@@ -48,9 +49,36 @@ function Profile() {
         navigate("/login");
     };
 
+    const navigationItems = [
+        {
+            title: "Medicine Search",
+            description: "Search medicines and explore their information.",
+            path: "/medicines",
+            icon: "🔍"
+        },
+        {
+            title: "Prescriptions",
+            description: "View and manage your prescriptions.",
+            path: "/prescriptions",
+            icon: "📋"
+        },
+        {
+            title: "My Medicines",
+            description: "Manage your medicine stock and expiry dates.",
+            path: "/my-medicines",
+            icon: "💊"
+        },
+        {
+            title: "Medicine Schedules",
+            description: "Manage medicine timings and reminders.",
+            path: "/medicine-schedules",
+            icon: "⏰"
+        }
+    ];
+
     if (error) {
         return (
-            <div>
+            <div className="dashboard-error">
                 <h2>{error}</h2>
                 <button onClick={() => navigate("/login")}>
                     Go to Login
@@ -60,20 +88,73 @@ function Profile() {
     }
 
     if (!user) {
-        return <h2>Loading profile...</h2>;
+        return <h2 className="dashboard-loading">Loading dashboard...</h2>;
     }
 
     return (
-        <div>
-            <h2>My Profile</h2>
+        <div className="dashboard">
 
-            <p>Name: {user.name}</p>
-            <p>Email: {user.email}</p>
-            <p>Phone: {user.phone}</p>
+            <header className="dashboard-header">
+                <div>
+                    <h1>MediVault</h1>
+                    <p>Your Personal Medicine Manager</p>
+                </div>
 
-            <button onClick={handleLogout}>
-                Logout
-            </button>
+                <button
+                    className="logout-button"
+                    onClick={handleLogout}
+                >
+                    Logout
+                </button>
+            </header>
+
+            <main className="dashboard-content">
+
+                <section className="welcome-section">
+                    <h2>Welcome, {user.name} 👋</h2>
+                    <p>
+                        Manage your medicines, prescriptions and
+                        medication schedules in one place.
+                    </p>
+                </section>
+
+                <section className="profile-section">
+                    <h2>My Profile</h2>
+
+                    <div className="profile-details">
+                        <p><strong>Name:</strong> {user.name}</p>
+                        <p><strong>Email:</strong> {user.email}</p>
+                        <p><strong>Phone:</strong> {user.phone || "Not provided"}</p>
+                    </div>
+                </section>
+
+                <section className="dashboard-navigation">
+                    <h2>Explore MediVault</h2>
+
+                    <div className="navigation-grid">
+                        {navigationItems.map((item) => (
+                            <div
+                                className="navigation-card"
+                                key={item.path}
+                                onClick={() => navigate(item.path)}
+                            >
+                                <span className="navigation-icon">
+                                    {item.icon}
+                                </span>
+
+                                <h3>{item.title}</h3>
+
+                                <p>{item.description}</p>
+
+                                <span className="navigation-link">
+                                    Open Section →
+                                </span>
+                            </div>
+                        ))}
+                    </div>
+                </section>
+
+            </main>
         </div>
     );
 }

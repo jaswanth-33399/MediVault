@@ -7,6 +7,7 @@ const medicineRoutes = require("./routes/Medicine");
 const prescriptionRoutes = require("./routes/prescription");
 const prescriptionMedicineRoutes = require("./routes/prescriptionMedicine");
 const myMedicineRoutes = require("./routes/myMedicine");
+const medicineScheduleRoutes = require("./routes/medicineSchedule");
 
 const app = express();
 
@@ -27,6 +28,7 @@ app.use("/api/medicines", medicineRoutes);
 app.use("/api/prescriptions", prescriptionRoutes);
 app.use("/api/prescription-medicines", prescriptionMedicineRoutes);
 app.use("/api/my-medicines", myMedicineRoutes);
+app.use("/api/medicine-schedules", medicineScheduleRoutes);
 
 // MongoDB connection
 mongoose
