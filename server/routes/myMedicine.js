@@ -182,4 +182,82 @@ router.put("/:id/use", authMiddleware, async (req, res) => {
     }
 });
 
+// Update medicine details
+router.put("/:id", authMiddleware, async (req, res) => {
+    try {
+        const {
+            quantity,
+            expiryDate,
+            lowStockThreshold,
+            notes,
+            isActive
+        } = req.body;
+
+        const myMedicine = await MyMedicine.findOne({
+            _id: req.params.id,
+            userId: req.user.userId
+        });
+
+        if (!myMedicine) {
+            return res.status(404).json({
+                message: "Medicine not found"
+            });
+        }
+
+        if (quantity !== undefined) {
+            if (!Number.isFinite(quantity) || quantity < 0) {
+                return res.status(400).json({
+                    message: "Invalid quantity"
+                });
+            }
+            myMedicine.quantity = quantity;
+        }
+
+        if (lowStockThreshold !== undefined) {
+            if (
+                !Number.isFinite(lowStockThreshold) ||
+                lowStockThreshold < 0
+            ) {
+                return res.status(400).json({
+                    message: "Invalid low-stock threshold"
+                });
+            }
+            myMedicine.lowStockThreshold = lowStockThreshold;
+        }
+
+        if (expiryDate !== undefined) {
+            const date = expiryDate ? new Date(expiryDate) : null;
+
+            if (date && Number.isNaN(date.getTime())) {
+                return res.status(400).json({
+                    message: "Invalid expiry date"
+                });
+            }
+
+            myMedicine.expiryDate = date;
+        }
+
+        if (notes !== undefined) {
+            myMedicine.notes = notes;
+        }
+
+        if (isActive !== undefined) {
+            myMedicine.isActive = isActive;
+        }
+
+        await myMedicine.save();
+
+        res.status(200).json({
+            message: "Medicine details updated successfully",
+            myMedicine
+        });
+
+    } catch (error) {
+        console.error("Update medicine error:", error.message);
+
+        res.status(500).json({
+            message: "Server error"
+        });
+    }
+});
 module.exports = router;

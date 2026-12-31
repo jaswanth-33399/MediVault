@@ -1,50 +1,114 @@
+
 import { useEffect, useState } from "react";
 
 function MyMedicines() {
     const [medicines, setMedicines] = useState([]);
     const [error, setError] = useState("");
+    const [editingMedicine, setEditingMedicine] = useState(null);
+    const [message, setMessage] = useState("");
+
+    const fetchMyMedicines = async () => {
+        const token = localStorage.getItem("token");
+
+        try {
+            const response = await fetch(
+                "http://localhost:5000/api/my-medicines",
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                }
+            );
+
+            const data = await response.json();
+
+            if (response.ok) {
+                setMedicines(data.medicines);
+                setError("");
+            } else {
+                setError(data.message);
+            }
+        } catch (error) {
+            console.error(error);
+            setError("Unable to connect to server.");
+        }
+    };
 
     useEffect(() => {
-        const fetchMyMedicines = async () => {
-            const token = localStorage.getItem("token");
-
-            if (!token) {
-                setError("Please login first.");
-                return;
-            }
-
-            try {
-                const response = await fetch(
-                    "http://localhost:5000/api/my-medicines",
-                    {
-                        method: "GET",
-                        headers: {
-                            Authorization: `Bearer ${token}`
-                        }
-                    }
-                );
-
-                const data = await response.json();
-
-                if (response.ok) {
-                    setMedicines(data.medicines);
-                } else {
-                    setError(data.message);
-                }
-            } catch (error) {
-                console.error("My medicines error:", error);
-                setError("Unable to connect to server.");
-            }
-        };
-
         fetchMyMedicines();
     }, []);
+
+    const startEditing = (item) => {
+        setEditingMedicine({
+            _id: item._id,
+            quantity: item.quantity,
+            lowStockThreshold: item.lowStockThreshold,
+            expiryDate: item.expiryDate
+                ? item.expiryDate.split("T")[0]
+                : "",
+            notes: item.notes || ""
+        });
+
+        setMessage("");
+    };
+
+    const handleChange = (event) => {
+        const { name, value } = event.target;
+
+        setEditingMedicine((previous) => ({
+            ...previous,
+            [name]: value
+        }));
+    };
+
+    const saveChanges = async (event) => {
+        event.preventDefault();
+
+        const token = localStorage.getItem("token");
+
+        const updateBody = {
+            quantity: Number(editingMedicine.quantity),
+            lowStockThreshold: Number(
+                editingMedicine.lowStockThreshold
+            ),
+            expiryDate: editingMedicine.expiryDate || null,
+            notes: editingMedicine.notes
+        };
+
+        try {
+            const response = await fetch(
+                `http://localhost:5000/api/my-medicines/${editingMedicine._id}`,
+                {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${token}`
+                    },
+                    body: JSON.stringify(updateBody)
+                }
+            );
+
+            const data = await response.json();
+
+            if (response.ok) {
+                setMessage("Medicine updated successfully!");
+                setEditingMedicine(null);
+                await fetchMyMedicines();
+            } else {
+                setError(data.message);
+            }
+        } catch (error) {
+            console.error(error);
+            setError("Unable to update medicine.");
+        }
+    };
 
     return (
         <div>
             <h2>My Medicines</h2>
 
             {error && <p>{error}</p>}
+            {message && <p>{message}</p>}
 
             {medicines.length === 0 && !error && (
                 <p>No medicines found.</p>
@@ -60,8 +124,7 @@ function MyMedicines() {
                     </p>
 
                     <p>
-                        <strong>Quantity:</strong>{" "}
-                        {item.quantity}
+                        <strong>Quantity:</strong> {item.quantity}
                     </p>
 
                     <p>
@@ -93,22 +156,86 @@ function MyMedicines() {
                     </p>
 
                     <p>
-                        <strong>Source:</strong>{" "}
-                        {item.source}
+                        <strong>Source:</strong> {item.source}
                     </p>
 
                     {item.notes && (
                         <p>
-                            <strong>Notes:</strong>{" "}
-                            {item.notes}
+                            <strong>Notes:</strong> {item.notes}
                         </p>
                     )}
+
+                    <button onClick={() => startEditing(item)}>
+                        Edit Medicine
+                    </button>
 
                     <hr />
                 </div>
             ))}
+
+            {editingMedicine && (
+                <div>
+                    <h2>Edit Medicine</h2>
+
+                    <form onSubmit={saveChanges}>
+                        <label>Quantity:</label>
+                        <input
+                            type="number"
+                            name="quantity"
+                            min="0"
+                            value={editingMedicine.quantity}
+                            onChange={handleChange}
+                            required
+                        />
+
+                        <br /><br />
+
+                        <label>Low-stock Threshold:</label>
+                        <input
+                            type="number"
+                            name="lowStockThreshold"
+                            min="0"
+                            value={editingMedicine.lowStockThreshold}
+                            onChange={handleChange}
+                            required
+                        />
+
+                        <br /><br />
+
+                        <label>Expiry Date:</label>
+                        <input
+                            type="date"
+                            name="expiryDate"
+                            value={editingMedicine.expiryDate}
+                            onChange={handleChange}
+                        />
+
+                        <br /><br />
+
+                        <label>Notes:</label>
+                        <textarea
+                            name="notes"
+                            value={editingMedicine.notes}
+                            onChange={handleChange}
+                        />
+
+                        <br /><br />
+
+                        <button type="submit">
+                            Save Changes
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => setEditingMedicine(null)}
+                        >
+                            Cancel
+                        </button>
+                    </form>
+                </div>
+            )}
         </div>
     );
 }
 
-export default MyMedicines; 
+export default MyMedicines;
