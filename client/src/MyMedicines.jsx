@@ -6,6 +6,7 @@ function MyMedicines() {
     const [error, setError] = useState("");
     const [editingMedicine, setEditingMedicine] = useState(null);
     const [message, setMessage] = useState("");
+    const [filter, setFilter] = useState("all");
 
     const fetchMyMedicines = async () => {
         const token = localStorage.getItem("token");
@@ -147,6 +148,26 @@ function MyMedicines() {
         }
     };
 
+    const filteredMedicines = medicines.filter((item) => {
+        if (filter === "active") {
+            return item.isActive;
+        }
+
+        if (filter === "inactive") {
+            return !item.isActive;
+        }
+
+        return true;
+    });
+
+    const activeCount = medicines.filter(
+        (item) => item.isActive
+    ).length;
+
+    const inactiveCount = medicines.filter(
+        (item) => !item.isActive
+    ).length;
+
     return (
         <div>
             <h2>My Medicines</h2>
@@ -154,11 +175,39 @@ function MyMedicines() {
             {error && <p>{error}</p>}
             {message && <p>{message}</p>}
 
-            {medicines.length === 0 && !error && (
-                <p>No medicines found.</p>
+            <h3>Medicine Overview</h3>
+
+            <p>Total Medicines: {medicines.length}</p>
+            <p>Active Medicines: {activeCount}</p>
+            <p>Inactive Medicines: {inactiveCount}</p>
+
+            <hr />
+
+            <h3>Filter Medicines</h3>
+
+            <button onClick={() => setFilter("all")}>
+                All Medicines
+            </button>
+
+            {" "}
+
+            <button onClick={() => setFilter("active")}>
+                Active Medicines
+            </button>
+
+            {" "}
+
+            <button onClick={() => setFilter("inactive")}>
+                Inactive Medicines
+            </button>
+
+            <hr />
+
+            {filteredMedicines.length === 0 && (
+                <p>No medicines found in this category.</p>
             )}
 
-            {medicines.map((item) => (
+            {filteredMedicines.map((item) => (
                 <div key={item._id}>
                     <h3>{item.medicineId.name}</h3>
 
