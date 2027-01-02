@@ -1,6 +1,8 @@
+
 const express = require("express");
 const MyMedicine = require("../models/MyMedicine");
 const Medicine = require("../models/Medicine");
+const StockHistory = require("../models/StockHistory");
 const authMiddleware = require("../middleware/authMiddleware");
 
 const router = express.Router();
@@ -16,6 +18,12 @@ router.post("/", authMiddleware, async (req, res) => {
             notes
         } = req.body;
 
+        if (!Number.isInteger(quantity) || quantity <= 0) {
+            return res.status(400).json({
+                message: "Quantity must be a positive whole number"
+            });
+        }
+
         const medicine = await Medicine.findById(medicineId);
 
         if (!medicine) {
@@ -24,7 +32,6 @@ router.post("/", authMiddleware, async (req, res) => {
             });
         }
 
-        // Check if the user already has this medicine
         const existingMedicine = await MyMedicine.findOne({
             userId: req.user.userId,
             medicineId
@@ -33,19 +40,19 @@ router.post("/", authMiddleware, async (req, res) => {
         if (existingMedicine) {
             existingMedicine.quantity += quantity;
 
-            if (expiryDate) {
-                existingMedicine.expiryDate = expiryDate;
-            }
-
-            if (source) {
-                existingMedicine.source = source;
-            }
-
-            if (notes) {
-                existingMedicine.notes = notes;
-            }
+            if (expiryDate) existingMedicine.expiryDate = expiryDate;
+            if (source) existingMedicine.source = source;
+            if (notes) existingMedicine.notes = notes;
 
             await existingMedicine.save();
+
+            await StockHistory.create({
+                userId: req.user.userId,
+                myMedicineId: existingMedicine._id,
+                action: "restocked",
+                quantity,
+                notes: "Medicine added through My Medicines"
+            });
 
             return res.status(200).json({
                 message: "Medicine quantity updated successfully",
@@ -53,7 +60,6 @@ router.post("/", authMiddleware, async (req, res) => {
             });
         }
 
-        // Create a new medicine record if user does not have it
         const myMedicine = new MyMedicine({
             userId: req.user.userId,
             medicineId,
@@ -65,21 +71,26 @@ router.post("/", authMiddleware, async (req, res) => {
 
         await myMedicine.save();
 
+        await StockHistory.create({
+            userId: req.user.userId,
+            myMedicineId: myMedicine._id,
+            action: "restocked",
+            quantity,
+            notes: "Initial medicine stock"
+        });
+
         res.status(201).json({
-            message: "Medicine added to My Medicines successfully",
+            message: "Medicine added successfully",
             myMedicine
         });
 
     } catch (error) {
         console.error("Add my medicine error:", error.message);
-
-        res.status(500).json({
-            message: "Server error"
-        });
+        res.status(500).json({ message: "Server error" });
     }
 });
 
-// Get all medicines belonging to the logged-in user
+// Get all medicines belonging to logged-in user
 router.get("/", authMiddleware, async (req, res) => {
     try {
         const medicines = await MyMedicine.find({
@@ -99,11 +110,9 @@ router.get("/", authMiddleware, async (req, res) => {
                 if (expiryDate < today) {
                     expiryStatus = "expired";
                 } else {
-                    const differenceInTime =
-                        expiryDate.getTime() - today.getTime();
-
                     const differenceInDays =
-                        differenceInTime / (1000 * 60 * 60 * 24);
+                        (expiryDate.getTime() - today.getTime()) /
+                        (1000 * 60 * 60 * 24);
 
                     if (differenceInDays <= 30) {
                         expiryStatus = "expiring-soon";
@@ -129,21 +138,18 @@ router.get("/", authMiddleware, async (req, res) => {
 
     } catch (error) {
         console.error("Get my medicines error:", error.message);
-
-        res.status(500).json({
-            message: "Server error"
-        });
+        res.status(500).json({ message: "Server error" });
     }
 });
 
-// Use a medicine and decrease its quantity
+// Use medicine and record stock history
 router.put("/:id/use", authMiddleware, async (req, res) => {
     try {
-        const { quantity } = req.body;
+        const { quantity, notes } = req.body;
 
-        if (!quantity || quantity <= 0) {
+        if (!Number.isInteger(quantity) || quantity <= 0) {
             return res.status(400).json({
-                message: "Quantity must be greater than 0"
+                message: "Quantity must be a positive whole number"
             });
         }
 
@@ -165,8 +171,15 @@ router.put("/:id/use", authMiddleware, async (req, res) => {
         }
 
         myMedicine.quantity -= quantity;
-
         await myMedicine.save();
+
+        await StockHistory.create({
+            userId: req.user.userId,
+            myMedicineId: myMedicine._id,
+            action: "used",
+            quantity,
+            notes
+        });
 
         res.status(200).json({
             message: "Medicine usage recorded successfully",
@@ -175,10 +188,83 @@ router.put("/:id/use", authMiddleware, async (req, res) => {
 
     } catch (error) {
         console.error("Use medicine error:", error.message);
+        res.status(500).json({ message: "Server error" });
+    }
+});
 
-        res.status(500).json({
-            message: "Server error"
+// Restock medicine
+router.put("/:id/restock", authMiddleware, async (req, res) => {
+    try {
+        const { quantity, expiryDate, notes } = req.body;
+
+        if (!Number.isInteger(quantity) || quantity <= 0) {
+            return res.status(400).json({
+                message: "Quantity must be a positive whole number"
+            });
+        }
+
+        const myMedicine = await MyMedicine.findOne({
+            _id: req.params.id,
+            userId: req.user.userId
         });
+
+        if (!myMedicine) {
+            return res.status(404).json({
+                message: "Medicine not found"
+            });
+        }
+
+        myMedicine.quantity += quantity;
+
+        if (expiryDate !== undefined) {
+            myMedicine.expiryDate = expiryDate || null;
+        }
+
+        await myMedicine.save();
+
+        await StockHistory.create({
+            userId: req.user.userId,
+            myMedicineId: myMedicine._id,
+            action: "restocked",
+            quantity,
+            notes
+        });
+
+        res.status(200).json({
+            message: "Medicine restocked successfully",
+            myMedicine
+        });
+
+    } catch (error) {
+        console.error("Restock medicine error:", error.message);
+        res.status(500).json({ message: "Server error" });
+    }
+});
+
+// Get stock history for a particular medicine
+router.get("/:id/history", authMiddleware, async (req, res) => {
+    try {
+        const myMedicine = await MyMedicine.findOne({
+            _id: req.params.id,
+            userId: req.user.userId
+        });
+
+        if (!myMedicine) {
+            return res.status(404).json({
+                message: "Medicine not found"
+            });
+        }
+
+        const history = await StockHistory.find({
+            myMedicineId: myMedicine._id,
+            userId: req.user.userId
+        }).sort({ createdAt: -1 });
+
+        res.status(200).json({ history });
+
+    } catch (error) {
+        console.error("Stock history error:", error.message);
+        res.status(500).json({ message: "Server error" });
     }
 });
 
@@ -237,13 +323,8 @@ router.put("/:id", authMiddleware, async (req, res) => {
             myMedicine.expiryDate = date;
         }
 
-        if (notes !== undefined) {
-            myMedicine.notes = notes;
-        }
-
-        if (isActive !== undefined) {
-            myMedicine.isActive = isActive;
-        }
+        if (notes !== undefined) myMedicine.notes = notes;
+        if (isActive !== undefined) myMedicine.isActive = isActive;
 
         await myMedicine.save();
 
@@ -254,10 +335,8 @@ router.put("/:id", authMiddleware, async (req, res) => {
 
     } catch (error) {
         console.error("Update medicine error:", error.message);
-
-        res.status(500).json({
-            message: "Server error"
-        });
+        res.status(500).json({ message: "Server error" });
     }
 });
+
 module.exports = router;

@@ -7,6 +7,7 @@ function MyMedicines() {
     const [editingMedicine, setEditingMedicine] = useState(null);
     const [message, setMessage] = useState("");
     const [filter, setFilter] = useState("all");
+    const [saving, setSaving] = useState(false);
 
     const fetchMyMedicines = async () => {
         const token = localStorage.getItem("token");
@@ -29,10 +30,10 @@ function MyMedicines() {
             const data = await response.json();
 
             if (response.ok) {
-                setMedicines(data.medicines);
+                setMedicines(data.medicines || []);
                 setError("");
             } else {
-                setError(data.message);
+                setError(data.message || "Unable to fetch medicines.");
             }
         } catch (error) {
             console.error(error);
@@ -62,7 +63,7 @@ function MyMedicines() {
     const handleChange = (event) => {
         const { name, value } = event.target;
 
-        setEditingMedicine((previous) => ({
+        setEditingMedicine(previous => ({
             ...previous,
             [name]: value
         }));
@@ -72,15 +73,9 @@ function MyMedicines() {
         event.preventDefault();
 
         const token = localStorage.getItem("token");
-
-        const updateBody = {
-            quantity: Number(editingMedicine.quantity),
-            lowStockThreshold: Number(
-                editingMedicine.lowStockThreshold
-            ),
-            expiryDate: editingMedicine.expiryDate || null,
-            notes: editingMedicine.notes
-        };
+        setSaving(true);
+        setError("");
+        setMessage("");
 
         try {
             const response = await fetch(
@@ -91,7 +86,14 @@ function MyMedicines() {
                         "Content-Type": "application/json",
                         Authorization: `Bearer ${token}`
                     },
-                    body: JSON.stringify(updateBody)
+                    body: JSON.stringify({
+                        quantity: Number(editingMedicine.quantity),
+                        lowStockThreshold: Number(
+                            editingMedicine.lowStockThreshold
+                        ),
+                        expiryDate: editingMedicine.expiryDate || null,
+                        notes: editingMedicine.notes
+                    })
                 }
             );
 
@@ -102,11 +104,13 @@ function MyMedicines() {
                 setEditingMedicine(null);
                 await fetchMyMedicines();
             } else {
-                setError(data.message);
+                setError(data.message || "Unable to update medicine.");
             }
         } catch (error) {
             console.error(error);
             setError("Unable to update medicine.");
+        } finally {
+            setSaving(false);
         }
     };
 
@@ -136,11 +140,10 @@ function MyMedicines() {
                         ? "Medicine deactivated successfully!"
                         : "Medicine reactivated successfully!"
                 );
-
                 setError("");
                 await fetchMyMedicines();
             } else {
-                setError(data.message);
+                setError(data.message || "Unable to update medicine status.");
             }
         } catch (error) {
             console.error(error);
@@ -148,217 +151,318 @@ function MyMedicines() {
         }
     };
 
-    const filteredMedicines = medicines.filter((item) => {
-        if (filter === "active") {
-            return item.isActive;
-        }
-
-        if (filter === "inactive") {
-            return !item.isActive;
-        }
-
+    const filteredMedicines = medicines.filter(item => {
+        if (filter === "active") return item.isActive;
+        if (filter === "inactive") return !item.isActive;
         return true;
     });
 
-    const activeCount = medicines.filter(
-        (item) => item.isActive
+    const activeCount = medicines.filter(item => item.isActive).length;
+    const inactiveCount = medicines.length - activeCount;
+    const lowStockCount = medicines.filter(
+        item => item.stockStatus === "low" && item.isActive
     ).length;
-
-    const inactiveCount = medicines.filter(
-        (item) => !item.isActive
+    const expiredCount = medicines.filter(
+        item => item.expiryStatus === "expired" && item.isActive
     ).length;
 
     return (
-        <div>
-            <h2>My Medicines</h2>
+        <div className="my-medicines-page">
 
-            {error && <p>{error}</p>}
-            {message && <p>{message}</p>}
-
-            <h3>Medicine Overview</h3>
-
-            <p>Total Medicines: {medicines.length}</p>
-            <p>Active Medicines: {activeCount}</p>
-            <p>Inactive Medicines: {inactiveCount}</p>
-
-            <hr />
-
-            <h3>Filter Medicines</h3>
-
-            <button onClick={() => setFilter("all")}>
-                All Medicines
-            </button>
-
-            {" "}
-
-            <button onClick={() => setFilter("active")}>
-                Active Medicines
-            </button>
-
-            {" "}
-
-            <button onClick={() => setFilter("inactive")}>
-                Inactive Medicines
-            </button>
-
-            <hr />
-
-            {filteredMedicines.length === 0 && (
-                <p>No medicines found in this category.</p>
-            )}
-
-            {filteredMedicines.map((item) => (
-                <div key={item._id}>
-                    <h3>{item.medicineId.name}</h3>
-
-                    <p>
-                        <strong>Common Uses:</strong>{" "}
-                        {item.medicineId.commonUses}
-                    </p>
-
-                    <p>
-                        <strong>Quantity:</strong>{" "}
-                        {item.quantity}
-                    </p>
-
-                    <p>
-                        <strong>Low-stock Threshold:</strong>{" "}
-                        {item.lowStockThreshold}
-                    </p>
-
-                    <p>
-                        <strong>Stock Status:</strong>{" "}
-                        {item.stockStatus === "low"
-                            ? "⚠️ Low Stock"
-                            : "✅ Normal"}
-                    </p>
-
-                    <p>
-                        <strong>Expiry Date:</strong>{" "}
-                        {item.expiryDate
-                            ? new Date(
-                                  item.expiryDate
-                              ).toLocaleDateString()
-                            : "Not provided"}
-                    </p>
-
-                    <p>
-                        <strong>Expiry Status:</strong>{" "}
-                        {item.expiryStatus === "expired"
-                            ? "🔴 Expired"
-                            : item.expiryStatus === "expiring-soon"
-                            ? "🟠 Expiring Soon"
-                            : "🟢 Normal"}
-                    </p>
-
-                    <p>
-                        <strong>Source:</strong>{" "}
-                        {item.source}
-                    </p>
-
-                    <p>
-                        <strong>Medicine Status:</strong>{" "}
-                        {item.isActive
-                            ? "🟢 Active"
-                            : "⚪ Inactive"}
-                    </p>
-
-                    {item.notes && (
-                        <p>
-                            <strong>Notes:</strong>{" "}
-                            {item.notes}
-                        </p>
-                    )}
-
-                    <button
-                        onClick={() => startEditing(item)}
-                    >
-                        Edit Medicine
-                    </button>
-
-                    {" "}
-
-                    <button
-                        onClick={() => toggleMedicineStatus(item)}
-                    >
-                        {item.isActive
-                            ? "Deactivate"
-                            : "Reactivate"}
-                    </button>
-
-                    <hr />
+            <div className="my-medicines-heading">
+                <div>
+                    <span className="medicines-eyebrow">YOUR HEALTH INVENTORY</span>
+                    <h1>My Medicines</h1>
+                    <p>Keep track of your medicines, stock and expiry dates.</p>
                 </div>
-            ))}
+                <div className="medicines-heading-icon">✚</div>
+            </div>
+
+            {error && <div className="medicines-alert error">{error}</div>}
+            {message && <div className="medicines-alert success">{message}</div>}
+
+            <section className="medicine-overview">
+                <div className="overview-heading">
+                    <div>
+                        <h2>Medicine Overview</h2>
+                        <p>A quick summary of your medicine inventory</p>
+                    </div>
+                </div>
+
+                <div className="medicine-stat-grid">
+                    <div className="medicine-stat-card">
+                        <span className="stat-icon blue">▣</span>
+                        <span className="stat-label">Total Medicines</span>
+                        <strong>{medicines.length}</strong>
+                    </div>
+
+                    <div className="medicine-stat-card">
+                        <span className="stat-icon green">✓</span>
+                        <span className="stat-label">Active Medicines</span>
+                        <strong>{activeCount}</strong>
+                    </div>
+
+                    <div className="medicine-stat-card">
+                        <span className="stat-icon grey">○</span>
+                        <span className="stat-label">Inactive Medicines</span>
+                        <strong>{inactiveCount}</strong>
+                    </div>
+
+                    <div className="medicine-stat-card">
+                        <span className="stat-icon orange">!</span>
+                        <span className="stat-label">Low Stock</span>
+                        <strong>{lowStockCount}</strong>
+                    </div>
+
+                    <div className="medicine-stat-card">
+                        <span className="stat-icon red">⌛</span>
+                        <span className="stat-label">Expired</span>
+                        <strong>{expiredCount}</strong>
+                    </div>
+                </div>
+            </section>
+
+            <section className="medicine-list-section">
+                <div className="medicine-list-heading">
+                    <div>
+                        <h2>Your Medicine Collection</h2>
+                        <p>Manage and monitor your available medicines.</p>
+                    </div>
+
+                    <span className="medicine-count">
+                        {filteredMedicines.length} medicines
+                    </span>
+                </div>
+
+                <div className="medicine-filter-bar">
+                    <button
+                        className={filter === "all" ? "active" : ""}
+                        onClick={() => setFilter("all")}
+                    >
+                        All Medicines
+                    </button>
+
+                    <button
+                        className={filter === "active" ? "active" : ""}
+                        onClick={() => setFilter("active")}
+                    >
+                        Active
+                    </button>
+
+                    <button
+                        className={filter === "inactive" ? "active" : ""}
+                        onClick={() => setFilter("inactive")}
+                    >
+                        Inactive
+                    </button>
+                </div>
+
+                {filteredMedicines.length === 0 && (
+                    <div className="medicines-empty">
+                        <div className="empty-icon">▣</div>
+                        <h3>No medicines found</h3>
+                        <p>No medicines are available in this category.</p>
+                    </div>
+                )}
+
+                <div className="medicine-card-grid">
+                    {filteredMedicines.map(item => (
+                        <div className="my-medicine-card" key={item._id}>
+
+                            <div className="medicine-card-top">
+                                <div className="medicine-card-icon">✚</div>
+
+                                <span className={
+                                    item.isActive
+                                        ? "medicine-status active-status"
+                                        : "medicine-status inactive-status"
+                                }>
+                                    {item.isActive ? "Active" : "Inactive"}
+                                </span>
+                            </div>
+
+                            <h3>{item.medicineId?.name || "Medicine"}</h3>
+
+                            <p className="medicine-common-uses">
+                                {item.medicineId?.commonUses || "No description available"}
+                            </p>
+
+                            <div className="medicine-card-details">
+                                <div className="medicine-detail-row">
+                                    <span>Available quantity</span>
+                                    <strong>{item.quantity}</strong>
+                                </div>
+
+                                <div className="medicine-detail-row">
+                                    <span>Low-stock threshold</span>
+                                    <strong>{item.lowStockThreshold}</strong>
+                                </div>
+
+                                <div className="medicine-detail-row">
+                                    <span>Stock status</span>
+                                    <span className={
+                                        item.stockStatus === "low"
+                                            ? "detail-warning"
+                                            : "detail-normal"
+                                    }>
+                                        {item.stockStatus === "low"
+                                            ? "⚠ Low Stock"
+                                            : "✓ Normal"}
+                                    </span>
+                                </div>
+
+                                <div className="medicine-detail-row">
+                                    <span>Expiry date</span>
+                                    <strong>
+                                        {item.expiryDate
+                                            ? new Date(item.expiryDate).toLocaleDateString()
+                                            : "Not provided"}
+                                    </strong>
+                                </div>
+
+                                <div className="medicine-detail-row">
+                                    <span>Expiry status</span>
+                                    <span className={
+                                        item.expiryStatus === "expired"
+                                            ? "detail-danger"
+                                            : item.expiryStatus === "expiring-soon"
+                                            ? "detail-warning"
+                                            : "detail-normal"
+                                    }>
+                                        {item.expiryStatus === "expired"
+                                            ? "● Expired"
+                                            : item.expiryStatus === "expiring-soon"
+                                            ? "● Expiring Soon"
+                                            : "● Normal"}
+                                    </span>
+                                </div>
+
+                                <div className="medicine-detail-row">
+                                    <span>Source</span>
+                                    <strong className="source-value">
+                                        {item.source || "other"}
+                                    </strong>
+                                </div>
+                            </div>
+
+                            {item.notes && (
+                                <div className="medicine-notes">
+                                    <strong>Notes</strong>
+                                    <p>{item.notes}</p>
+                                </div>
+                            )}
+
+                            <div className="medicine-card-actions">
+                                <button
+                                    className="medicine-edit-button"
+                                    onClick={() => startEditing(item)}
+                                >
+                                    Edit Medicine
+                                </button>
+
+                                <button
+                                    className="medicine-toggle-button"
+                                    onClick={() => toggleMedicineStatus(item)}
+                                >
+                                    {item.isActive ? "Deactivate" : "Reactivate"}
+                                </button>
+                            </div>
+
+                        </div>
+                    ))}
+                </div>
+            </section>
 
             {editingMedicine && (
-                <div>
-                    <h2>Edit Medicine</h2>
+                <div className="medicine-modal-overlay">
+                    <div className="medicine-edit-modal">
 
-                    <form onSubmit={saveChanges}>
-                        <label>Quantity:</label>
+                        <div className="medicine-modal-heading">
+                            <div>
+                                <span className="medicines-eyebrow">INVENTORY SETTINGS</span>
+                                <h2>Edit Medicine</h2>
+                                <p>Update your medicine details below.</p>
+                            </div>
 
-                        <input
-                            type="number"
-                            name="quantity"
-                            min="0"
-                            value={editingMedicine.quantity}
-                            onChange={handleChange}
-                            required
-                        />
+                            <button
+                                type="button"
+                                className="medicine-modal-close"
+                                onClick={() => setEditingMedicine(null)}
+                            >
+                                ×
+                            </button>
+                        </div>
 
-                        <br /><br />
+                        <form onSubmit={saveChanges}>
+                            <div className="medicine-form-group">
+                                <label>Available Quantity</label>
+                                <input
+                                    type="number"
+                                    name="quantity"
+                                    min="0"
+                                    value={editingMedicine.quantity}
+                                    onChange={handleChange}
+                                    required
+                                />
+                            </div>
 
-                        <label>Low-stock Threshold:</label>
+                            <div className="medicine-form-group">
+                                <label>Low-stock Threshold</label>
+                                <input
+                                    type="number"
+                                    name="lowStockThreshold"
+                                    min="0"
+                                    value={editingMedicine.lowStockThreshold}
+                                    onChange={handleChange}
+                                    required
+                                />
+                            </div>
 
-                        <input
-                            type="number"
-                            name="lowStockThreshold"
-                            min="0"
-                            value={editingMedicine.lowStockThreshold}
-                            onChange={handleChange}
-                            required
-                        />
+                            <div className="medicine-form-group">
+                                <label>Expiry Date</label>
+                                <input
+                                    type="date"
+                                    name="expiryDate"
+                                    value={editingMedicine.expiryDate}
+                                    onChange={handleChange}
+                                />
+                            </div>
 
-                        <br /><br />
+                            <div className="medicine-form-group">
+                                <label>Notes</label>
+                                <textarea
+                                    name="notes"
+                                    rows="3"
+                                    value={editingMedicine.notes}
+                                    onChange={handleChange}
+                                    placeholder="Add any useful notes..."
+                                />
+                            </div>
 
-                        <label>Expiry Date:</label>
+                            <div className="medicine-modal-actions">
+                                <button
+                                    type="button"
+                                    className="medicine-cancel-button"
+                                    onClick={() => setEditingMedicine(null)}
+                                    disabled={saving}
+                                >
+                                    Cancel
+                                </button>
 
-                        <input
-                            type="date"
-                            name="expiryDate"
-                            value={editingMedicine.expiryDate}
-                            onChange={handleChange}
-                        />
+                                <button
+                                    type="submit"
+                                    className="medicine-save-button"
+                                    disabled={saving}
+                                >
+                                    {saving ? "Saving..." : "Save Changes"}
+                                </button>
+                            </div>
+                        </form>
 
-                        <br /><br />
-
-                        <label>Notes:</label>
-
-                        <textarea
-                            name="notes"
-                            value={editingMedicine.notes}
-                            onChange={handleChange}
-                        />
-
-                        <br /><br />
-
-                        <button type="submit">
-                            Save Changes
-                        </button>
-
-                        {" "}
-
-                        <button
-                            type="button"
-                            onClick={() =>
-                                setEditingMedicine(null)
-                            }
-                        >
-                            Cancel
-                        </button>
-                    </form>
+                    </div>
                 </div>
             )}
+
         </div>
     );
 }

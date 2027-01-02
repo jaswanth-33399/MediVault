@@ -497,6 +497,9 @@ function MedicineSchedules() {
                         >
 
                             <h3>{getMedicineName(schedule)}</h3>
+                            <p>
+                                <strong>Schedule ID:</strong> {schedule._id}
+                            </p>
 
                             <p>
                                 <strong>Dosage:</strong> {schedule.dosage}
