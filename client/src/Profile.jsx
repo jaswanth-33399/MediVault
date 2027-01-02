@@ -52,34 +52,44 @@ function Profile() {
     const navigationItems = [
         {
             title: "Medicine Search",
-            description: "Search medicines and explore their information.",
+            description: "Explore medicine information and details.",
             path: "/medicines",
-            icon: "🔍"
+            icon: "🔍",
+            color: "blue",
+            number: "01"
         },
         {
             title: "Prescriptions",
-            description: "View and manage your prescriptions.",
+            description: "Store and manage your doctor prescriptions.",
             path: "/prescriptions",
-            icon: "📋"
+            icon: "📋",
+            color: "purple",
+            number: "02"
         },
         {
             title: "My Medicines",
-            description: "Manage your medicine stock and expiry dates.",
+            description: "Track your medicine stock and expiry dates.",
             path: "/my-medicines",
-            icon: "💊"
+            icon: "💊",
+            color: "green",
+            number: "03"
         },
         {
             title: "Medicine Schedules",
-            description: "Manage medicine timings and reminders.",
+            description: "Organize medication timings and reminders.",
             path: "/medicine-schedules",
-            icon: "⏰"
+            icon: "⏰",
+            color: "orange",
+            number: "04"
         }
     ];
 
     if (error) {
         return (
-            <div className="dashboard-error">
-                <h2>{error}</h2>
+            <div className="dashboard-state">
+                <div className="dashboard-state-icon">!</div>
+                <h2>Unable to load dashboard</h2>
+                <p>{error}</p>
                 <button onClick={() => navigate("/login")}>
                     Go to Login
                 </button>
@@ -88,71 +98,162 @@ function Profile() {
     }
 
     if (!user) {
-        return <h2 className="dashboard-loading">Loading dashboard...</h2>;
+        return (
+            <div className="dashboard-state">
+                <div className="dashboard-loader"></div>
+                <h2>Preparing your dashboard...</h2>
+                <p>Please wait while we load your information.</p>
+            </div>
+        );
     }
 
     return (
         <div className="dashboard">
 
             <header className="dashboard-header">
-                <div>
-                    <h1>MediVault</h1>
-                    <p>Your Personal Medicine Manager</p>
+                <div className="dashboard-brand">
+                    <div className="dashboard-brand-icon">✚</div>
+
+                    <div>
+                        <h1>Medi<span>Vault</span></h1>
+                        <p>Personal Medicine Manager</p>
+                    </div>
                 </div>
 
                 <button
                     className="logout-button"
                     onClick={handleLogout}
                 >
-                    Logout
+                    <span>↪</span> Logout
                 </button>
             </header>
 
             <main className="dashboard-content">
 
-                <section className="welcome-section">
-                    <h2>Welcome, {user.name} 👋</h2>
-                    <p>
-                        Manage your medicines, prescriptions and
-                        medication schedules in one place.
-                    </p>
+                <section className="dashboard-hero">
+                    <div className="dashboard-hero-content">
+                        <span className="dashboard-eyebrow">
+                            YOUR HEALTH DASHBOARD
+                        </span>
+
+                        <h2>
+                            Welcome back, <span>{user.name}</span> 👋
+                        </h2>
+
+                        <p>
+                            Take control of your health. Manage your
+                            medicines, prescriptions and daily medication
+                            schedules from one place.
+                        </p>
+                    </div>
+
+                    <div className="dashboard-hero-visual">
+                        <div className="dashboard-hero-icon">✚</div>
+                        <span>Your health matters</span>
+                    </div>
                 </section>
 
                 <section className="profile-section">
-                    <h2>My Profile</h2>
+
+                    <div className="section-heading">
+                        <div>
+                            <span className="dashboard-eyebrow">
+                                ACCOUNT INFORMATION
+                            </span>
+                            <h2>My Profile</h2>
+                        </div>
+
+                        <span className="profile-status">
+                            ● Account Active
+                        </span>
+                    </div>
 
                     <div className="profile-details">
-                        <p><strong>Name:</strong> {user.name}</p>
-                        <p><strong>Email:</strong> {user.email}</p>
-                        <p><strong>Phone:</strong> {user.phone || "Not provided"}</p>
+
+                        <div className="profile-avatar">
+                            {user.name?.charAt(0).toUpperCase()}
+                        </div>
+
+                        <div className="profile-info">
+                            <div className="profile-info-item">
+                                <span>Full Name</span>
+                                <strong>{user.name}</strong>
+                            </div>
+
+                            <div className="profile-info-item">
+                                <span>Email Address</span>
+                                <strong>{user.email}</strong>
+                            </div>
+
+                            <div className="profile-info-item">
+                                <span>Phone Number</span>
+                                <strong>
+                                    {user.phone || "Not provided"}
+                                </strong>
+                            </div>
+                        </div>
+
                     </div>
                 </section>
 
                 <section className="dashboard-navigation">
-                    <h2>Explore MediVault</h2>
+
+                    <div className="section-heading">
+                        <div>
+                            <span className="dashboard-eyebrow">
+                                YOUR HEALTH TOOLS
+                            </span>
+                            <h2>Explore MediVault</h2>
+                            <p>Choose a section to get started.</p>
+                        </div>
+                    </div>
 
                     <div className="navigation-grid">
+
                         {navigationItems.map((item) => (
                             <div
                                 className="navigation-card"
                                 key={item.path}
                                 onClick={() => navigate(item.path)}
+                                role="button"
+                                tabIndex={0}
+                                onKeyDown={(event) => {
+                                    if (
+                                        event.key === "Enter" ||
+                                        event.key === " "
+                                    ) {
+                                        navigate(item.path);
+                                    }
+                                }}
                             >
-                                <span className="navigation-icon">
-                                    {item.icon}
-                                </span>
+                                <div className="navigation-card-top">
+                                    <div className={`navigation-icon ${item.color}`}>
+                                        {item.icon}
+                                    </div>
+
+                                    <span className="navigation-number">
+                                        {item.number}
+                                    </span>
+                                </div>
 
                                 <h3>{item.title}</h3>
 
                                 <p>{item.description}</p>
 
-                                <span className="navigation-link">
-                                    Open Section →
-                                </span>
+                                <div className="navigation-card-footer">
+                                    <span>Explore section</span>
+                                    <span className="navigation-arrow">→</span>
+                                </div>
                             </div>
                         ))}
+
                     </div>
                 </section>
+
+                <footer className="dashboard-footer">
+                    <span>✚ MediVault</span>
+                    <p>Your health, organized securely.</p>
+                </footer>
 
             </main>
         </div>
