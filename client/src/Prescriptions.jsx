@@ -31,6 +31,8 @@ function Prescriptions() {
     const [error, setError] = useState("");
     const [message, setMessage] = useState("");
 
+    const [deleteConfirmation, setDeleteConfirmation] = useState(null);
+
     const [showForm, setShowForm] = useState(false);
     const [editingPrescriptionId, setEditingPrescriptionId] = useState(null);
 
@@ -438,38 +440,13 @@ function Prescriptions() {
         setShowForm(true);
     };
 
-    const deletePrescription = async (prescriptionId) => {
-        const confirmed = window.confirm(
-            "Are you sure you want to delete this prescription and all its medicine entries?"
-        );
-
-        if (!confirmed) return;
-
-        setError("");
-        setMessage("");
-
-        try {
-            const response = await fetch(
-                `http://localhost:5000/api/prescriptions/${prescriptionId}`,
-                {
-                    method: "DELETE",
-                    headers: authHeaders
-                }
-            );
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.message || "Unable to delete prescription.");
-            }
-
-            setMessage("Prescription deleted successfully!");
-            setSelectedPrescription(null);
-            await fetchPrescriptions();
-
-        } catch (err) {
-            setError(err.message);
-        }
+    const deletePrescription = (prescriptionId) => {
+        setDeleteConfirmation({
+            type: "prescription",
+            id: prescriptionId,
+            title: "Delete prescription?",
+            message: "This will permanently delete this prescription and all its prescribed medicine entries. This action cannot be undone."
+        });
     };
 
     const startEditMedicine = (item) => {
@@ -539,18 +516,30 @@ function Prescriptions() {
         }
     };
 
-    const removePrescriptionMedicine = async (itemId) => {
-        const confirmed = window.confirm(
-            "Remove this medicine from the prescription?"
-        );
+    const removePrescriptionMedicine = (itemId) => {
+        setDeleteConfirmation({
+            type: "medicine",
+            id: itemId,
+            title: "Remove prescribed medicine?",
+            message: "This will remove this medicine entry from this prescription. Your medicine catalogue and My Medicines stock will not be deleted."
+        });
+    };
 
-        if (!confirmed) return;
+    const confirmDelete = async () => {
+        if (!deleteConfirmation) return;
 
+        const { type, id } = deleteConfirmation;
+        const isPrescription = type === "prescription";
+
+        setSaving(true);
         setError("");
+        setMessage("");
 
         try {
             const response = await fetch(
-                `http://localhost:5000/api/prescription-medicines/${itemId}`,
+                isPrescription
+                    ? `http://localhost:5000/api/prescriptions/${id}`
+                    : `http://localhost:5000/api/prescription-medicines/${id}`,
                 {
                     method: "DELETE",
                     headers: authHeaders
@@ -560,14 +549,28 @@ function Prescriptions() {
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.message || "Unable to remove medicine.");
+                throw new Error(
+                    data.message ||
+                    (isPrescription
+                        ? "Unable to delete prescription."
+                        : "Unable to remove medicine.")
+                );
             }
 
-            setMessage("Medicine removed from prescription.");
-            await viewPrescription(selectedPrescription.prescription._id);
+            setDeleteConfirmation(null);
 
+            if (isPrescription) {
+                setMessage("Prescription deleted successfully.");
+                setSelectedPrescription(null);
+                await fetchPrescriptions();
+            } else {
+                setMessage("Medicine removed from prescription.");
+                await viewPrescription(selectedPrescription.prescription._id);
+            }
         } catch (err) {
             setError(err.message);
+        } finally {
+            setSaving(false);
         }
     };
 
@@ -1340,6 +1343,52 @@ function Prescriptions() {
                                 }}
                             >
                                 Close Details
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Custom delete confirmation dialog */}
+            {deleteConfirmation && (
+                <div
+                    className="prescription-confirm-overlay"
+                    onClick={() => {
+                        if (!saving) setDeleteConfirmation(null);
+                    }}
+                >
+                    <div
+                        className="prescription-confirm-modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="prescription-confirm-title"
+                        onClick={event => event.stopPropagation()}
+                    >
+                        <div className="prescription-confirm-icon">!</div>
+
+                        <h2 id="prescription-confirm-title">
+                            {deleteConfirmation.title}
+                        </h2>
+
+                        <p>{deleteConfirmation.message}</p>
+
+                        <div className="prescription-confirm-actions">
+                            <button
+                                type="button"
+                                className="prescription-confirm-cancel"
+                                onClick={() => setDeleteConfirmation(null)}
+                                disabled={saving}
+                            >
+                                Cancel
+                            </button>
+
+                            <button
+                                type="button"
+                                className="prescription-confirm-delete"
+                                onClick={confirmDelete}
+                                disabled={saving}
+                            >
+                                {saving ? "Deleting..." : "Yes, delete"}
                             </button>
                         </div>
                     </div>
